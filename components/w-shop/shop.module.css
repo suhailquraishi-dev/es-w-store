@@ -1,0 +1,838 @@
+/* Essentially W store. Color, type and card styling from the "Essentially W" page of the ES design file (merch newsletter
+   1517:3914 and 1955:1542): orange #F74600, near-black #1E1E1E, cream #FEF8ED. Display: Acumin Pro Condensed Black. UI:
+   Roboto Condensed bold (labels, buttons), Roboto (body). 44px minimum targets, visible focus, no hover-only actions.
+
+   White on the brand orange is 3.5:1, which passes only for large type (19px bold and up). Small labels therefore use
+   --ws-ink or --ws-brand-text, never white on orange. */
+
+.root {
+  --ws-ink: #1e1e1e;
+  --ws-muted: #5f5a55;
+  --ws-brand: #f74600;
+  --ws-brand-hover: #dd3f00;
+  /* The orange, darkened for text and small labels: 5.4:1 with white. */
+  --ws-brand-text: #c43700;
+  --ws-sale: #c43700;
+  --ws-black: #0b0b0b;
+  /* Height of the announcement bar above the header (the hero subtracts it). */
+  --ws-ticker-h: 44px;
+  --ws-hover-ink: #c43700;
+  --ws-soft: #fef8ed;
+  --ws-section: #fef8ed;
+  --ws-texture: url("/w-shop/texture.webp");
+  --ws-line: #eeeeee;
+  --ws-line-2: #dddddd;
+  --ws-hairline: rgba(30, 30, 30, 0.07);
+  --ws-error: #b42318;
+  --ws-success: #237a3b;
+  --ws-gutter: 16px;
+  --ws-font-body: var(--play-roboto);
+  --ws-font-cond: var(--play-roboto-condensed);
+  --ws-display: var(--ws-font-display), "Acumin Pro Condensed", "Arial Narrow", sans-serif;
+  --ws-cond: var(--ws-font-cond), "Roboto Condensed", "Arial Narrow", sans-serif;
+
+  background: #fff;
+  color: var(--ws-ink);
+  font-family: var(--ws-font-body), Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  min-height: 100vh;
+  /* Grayscale smoothing (as in Figma): medium weights stay medium on macOS instead of looking bold. */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+@media (min-width: 768px) { .root { --ws-gutter: 32px; } }
+@media (min-width: 1280px) { .root { --ws-gutter: 64px; } }
+
+.root *, .root *::before, .root *::after { box-sizing: border-box; }
+.root a { color: inherit; }
+.root a:hover, .root a[aria-current] { text-decoration: none; }
+/* Keyboard focus: a thin ink ring, not the browser's bold blue. Form fields get a softer border
+   treatment instead (below), since they show focus on every click. */
+.root :focus-visible { outline: 2px solid rgba(30, 30, 30, 0.7); outline-offset: 2px; }
+.root input:focus-visible, .root textarea:focus-visible, .root select:focus-visible { outline: none; border-color: var(--ws-ink); box-shadow: 0 0 0 3px rgba(30, 30, 30, 0.08); }
+.root img { max-width: 100%; display: block; }
+@media (prefers-reduced-motion: reduce) { .root * { transition: none !important; animation: none !important; } }
+
+.container { width: 100%; max-width: 1440px; margin: 0 auto; padding: 0 var(--ws-gutter); }
+.main { flex: 1; }
+.skip { position: absolute; left: 8px; top: -100px; z-index: 100; background: var(--ws-ink); color: #fff; padding: 12px 16px; border-radius: 4px; font-weight: 600; }
+.skip:focus { top: 8px; }
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* ---------- Announcement bar ---------- */
+.root .announce {
+  display: flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--ws-ticker-h); padding: 6px var(--ws-gutter);
+  background: var(--ws-black); color: #fff; font-family: var(--ws-cond); font-size: 16px; font-weight: 700; line-height: 20px; text-align: center; text-decoration: none;
+}
+.announce svg { flex: none; transition: transform 0.2s ease; }
+.announce:hover svg { transform: translateX(3px); }
+.root .announce:focus-visible { outline-color: #fff; outline-offset: -4px; }
+
+/* ---------- Header ---------- */
+/* Figma (updated): a full-width white bar directly under the ticker, sticky on every page.
+   Phones and tablets (< 1024px): menu button + logo + search/cart; categories live in the menu drawer.
+   Desktop: the full pill. */
+.header { position: sticky; top: 0; z-index: 20; background: #fff; border-bottom: 1px solid var(--ws-line); }
+.headerInner { display: flex; align-items: center; gap: 8px; padding-top: 8px; padding-bottom: 8px; }
+@media (min-width: 1024px) { .headerInner { justify-content: space-between; gap: 16px; padding-top: 12px; padding-bottom: 12px; } }
+.menuBtn { margin-left: -10px; flex: none; }
+/* The menu drawer is the way to every category below desktop, tablets included (QA-005). */
+@media (min-width: 1024px) { .iconBtn.menuBtn { display: none; } }
+.logo { display: inline-flex; border-radius: 2px; flex: none; margin-right: auto; }
+/* The logo is an inline SVG with a 277px width attribute; without this it stays 277px on phones and pushes search and cart off screen. */
+.logo svg { display: block; width: 148px; height: auto; }
+@media (max-width: 359px) { .logo svg { width: 124px; } }
+@media (min-width: 768px) { .logo svg { width: 220px; } }
+@media (min-width: 1024px) { .logo { margin-right: 0; } .logo svg { width: 170px; } }
+@media (min-width: 1280px) { .logo svg { width: 196px; } } /* Figma 3111:4106 */
+.pill {
+  background: rgba(255, 255, 255, 0.92); border-radius: 10px;
+  display: flex; align-items: center; padding: 6px 9px;
+}
+.pillBordered { border: 1px solid var(--ws-hairline); padding: 4px 9px; gap: 4px; }
+.actions { flex: none; padding: 2px 4px; gap: 0; }
+@media (min-width: 1024px) { .actions { height: 44px; padding: 0 9px; gap: 4px; border: 0; border-radius: 12px; background: rgba(255, 255, 255, 0.92); } }
+.navList { list-style: none; display: flex; gap: 2px; margin: 0; padding: 0; }
+.navLink {
+  display: inline-flex; align-items: center; height: 44px; padding: 0 12px; border-radius: 20px;
+  font-size: 14px; font-weight: 500; line-height: 21px; text-decoration: none; white-space: nowrap;
+}
+/* Desktop (Figma 3111:4107): Roboto Regular 16px, 40px-tall links with 12px side padding. */
+@media (min-width: 1024px) { .navLink { height: 40px; font-size: 16px; font-weight: 400; color: #111; } }
+.navLink { transition: color 0.15s; }
+.navLink:hover, .navLink[aria-current="page"] { color: var(--ws-hover-ink); }
+.navWrap { display: none; }
+/* Desktop, every page (Figma 3111:4103): the header is a floating bar, 25px in from the edges, 66px tall, 12px
+   radius, 10% white, no border or shadow. On the homepage it overlays the hero; elsewhere it sits above the content.
+   Once the page scrolls it turns frosted white so it stays readable over whatever passes under it. */
+@media (min-width: 1024px) {
+  .header { background: transparent; border-bottom: 0; padding: 25px; pointer-events: none; }
+  .headerHome { margin-bottom: -116px; }
+  .header .headerInner {
+    pointer-events: auto; max-width: 1390px; min-height: 66px; padding: 0 38px; border-radius: 12px;
+    background: rgba(255, 255, 255, 0.1); border: 1px solid transparent;
+    transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+  .header[data-scrolled] .headerInner {
+    background: rgba(255, 255, 255, 0.86); border-color: rgba(255, 255, 255, 0.6);
+    -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.06);
+  }
+  .header .navWrap > .pill { background: transparent; }
+  .header .actions { border-color: transparent; border-radius: 12px; }
+}
+@media (min-width: 1024px) { .navWrap { display: block; } }
+.iconBtn { width: 44px; height: 44px; border-radius: 22px; border: 0; background: transparent; display: grid; place-items: center; cursor: pointer; padding: 0; flex: none; }
+.iconBtn, .cartLink { transition: color 0.15s, opacity 0.15s; }
+.iconBtn:hover, .cartLink:hover { color: var(--ws-hover-ink); }
+.iconBtn:hover svg, .cartLink:hover svg { opacity: 0.65; }
+.cartLink { display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 10px; border-radius: 22px; text-decoration: none; }
+@media (min-width: 1024px) { .cartLink { gap: 8px; padding: 0 12px; } }
+.cartLabel { font-size: 15px; font-weight: 400; line-height: 21px; }
+@media (max-width: 479px) { .cartLabel { display: none; } }
+.cartCount { min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: var(--ws-ink); color: #fff; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+/* Mini cart under the header's Cart link (MiniCart.tsx), desktop hover/focus only. */
+.cartWrap { position: relative; display: flex; }
+.miniCart {
+  position: absolute; right: -9px; top: calc(100% + 14px); z-index: 30; width: 360px; padding: 18px;
+  background: #fff; border: 1px solid var(--ws-hairline); border-radius: 16px; box-shadow: 0 18px 44px -12px rgba(30, 30, 30, 0.25);
+  animation: gsPop 0.16s ease-out; text-align: left;
+}
+/* Bridges the gap so moving the mouse from Cart to the panel doesn't close it. */
+.miniCart::before { content: ""; position: absolute; left: 0; right: 0; top: -16px; height: 16px; }
+.miniHead { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 12px; font-family: var(--ws-cond); font-weight: 700; font-size: 16px; text-transform: uppercase; letter-spacing: 0.02em; }
+.miniCount { font-family: var(--ws-font-body), Roboto, sans-serif; font-weight: 400; font-size: 13px; text-transform: none; letter-spacing: 0; color: var(--ws-muted); }
+.miniLines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; max-height: 280px; overflow: auto; }
+.miniLine { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; }
+.miniThumb { width: 56px; height: 56px; border-radius: 10px; overflow: hidden; background: var(--ws-soft); }
+.miniThumb img { width: 100%; height: 100%; object-fit: cover; }
+.miniInfo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.miniName { font-size: 14px; font-weight: 500; line-height: 18px; text-decoration: none; color: var(--ws-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.miniName:hover { color: var(--ws-hover-ink); }
+.miniMeta { font-size: 12px; line-height: 16px; color: var(--ws-muted); }
+.miniWarn { font-size: 12px; color: var(--ws-sale); font-weight: 500; }
+.miniPrice { font-size: 14px; font-weight: 700; }
+.miniMore { display: inline-block; margin-top: 10px; font-size: 13px; color: var(--ws-muted); }
+.miniTotal { display: flex; justify-content: space-between; margin: 14px 0 0; padding-top: 14px; border-top: 1px solid var(--ws-line); font-size: 15px; font-weight: 700; }
+.miniActions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.root .miniBtn { min-height: 44px; padding: 0 16px; font-size: 15px; }
+.root .miniBtn:not(.btnGhost), .root .addedActions .btn:not(.btnGhost) { background: var(--ws-ink); border-color: var(--ws-ink); }
+.root .miniBtn:not(.btnGhost):hover, .root .addedActions .btn:not(.btnGhost):hover { background: #000; border-color: #000; }
+.miniEmptyWrap { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.miniEmpty { margin: 0; color: var(--ws-muted); font-size: 14px; }
+/* Search: a full-width row under the bar on phones; inline in the pill on desktop. */
+.searchForm {
+  position: absolute; left: 0; right: 0; top: 100%; display: flex; gap: 8px; align-items: center;
+  padding: 10px var(--ws-gutter) 12px; background: #fff; border-bottom: 1px solid var(--ws-line); box-shadow: 0 12px 16px -12px rgba(30, 30, 30, 0.15);
+}
+/* One quiet field: search icon, soft grey fill, no border until focused, a small round go button. */
+.searchField { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; }
+.searchIcon { position: absolute; left: 14px; opacity: 0.55; pointer-events: none; }
+.searchInput {
+  flex: 1; min-width: 0; height: 44px; border: 1px solid transparent; border-radius: 22px; padding: 0 48px 0 40px;
+  font: inherit; font-size: 16px; color: var(--ws-ink); background: var(--ws-soft); transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+  -webkit-appearance: none; appearance: none;
+}
+.searchInput::placeholder { color: #8a8a8a; }
+.searchInput::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
+.root .searchInput:focus, .root .searchInput:focus-visible { outline: none; background: #fff; border-color: var(--ws-line-2); box-shadow: 0 0 0 3px rgba(30, 30, 30, 0.06); }
+.searchSubmit {
+  position: absolute; right: 5px; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%;
+  background: var(--ws-brand); cursor: pointer; transition: background 0.15s;
+}
+.searchSubmit:hover { background: var(--ws-brand-hover); }
+@media (min-width: 1024px) {
+  .searchForm { position: static; padding: 0 4px; background: none; border: 0; box-shadow: none; }
+  .searchField { flex: none; width: 280px; }
+  .searchInput { height: 40px; font-size: 15px; }
+  .searchSubmit { width: 30px; height: 30px; }
+}
+
+
+/* Menu drawer (phones and tablets). */
+.noScroll { overflow: hidden; }
+.drawer {
+  margin: 0; padding: 0; border: 0; inset: 0 auto 0 0; width: min(380px, 88vw); max-width: none;
+  height: 100vh; height: 100dvh; max-height: none; background: #fff; color: var(--ws-ink); overflow-y: auto; overscroll-behavior: contain;
+}
+.drawer[open] { animation: gsDrawerIn 0.28s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.drawer::backdrop { background: rgba(30, 30, 30, 0.45); }
+.drawer[open]::backdrop { animation: gsFade 0.28s ease; }
+@keyframes gsDrawerIn { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes gsFade { from { opacity: 0; } to { opacity: 1; } }
+.drawerInner { display: flex; flex-direction: column; gap: 20px; min-height: 100%; padding: 8px 20px calc(24px + env(safe-area-inset-bottom)); }
+.drawerHead { display: flex; align-items: center; justify-content: space-between; margin-right: -10px; }
+.drawerLogo { width: 150px; height: auto; }
+.drawerSearch { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 16px; border: 1px solid var(--ws-line-2); border-radius: 24px; }
+.drawerSearch:focus-within { border-color: var(--ws-ink); }
+.drawerSearch input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font: inherit; font-size: 16px; }
+.drawerHeading { font-family: var(--ws-cond); font-weight: 700; font-size: 14px; line-height: 21px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ws-muted); margin: 0 0 4px; }
+.drawerList { list-style: none; margin: 0; padding: 0; }
+.drawerList li + li { border-top: 1px solid var(--ws-line); }
+.drawerItem { display: flex; align-items: center; gap: 14px; min-height: 68px; padding: 10px 0; text-decoration: none; }
+.drawerThumb { flex: none; width: 48px; height: 48px; border-radius: 10px; background: var(--ws-soft); overflow: hidden; display: grid; place-items: center; }
+.drawerThumb img { width: 100%; height: 100%; object-fit: cover; }
+.drawerThumb:has(.drawerStar) { background: var(--ws-ink); }
+.drawerStar { font-family: var(--ws-display); font-size: 20px; line-height: 1; color: #fff; }
+.drawerThumb .drawerArrow { width: 20px; height: 20px; object-fit: contain; transform: rotate(-45deg); }
+.drawerText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.drawerLabel { font-family: var(--ws-cond); font-weight: 700; font-size: 16px; line-height: 20px; text-transform: uppercase; }
+.drawerSub { font-size: 12px; line-height: 16px; color: var(--ws-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.drawerItem[aria-current="page"] .drawerLabel { color: var(--ws-brand-text); }
+.drawerChevron { flex: none; opacity: 0.45; }
+.drawerFoot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+.drawerLinks { display: flex; justify-content: center; gap: 24px; font-size: 14px; }
+.drawerLinks a { min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; }
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 56px; padding: 0 34px; border-radius: 28px; border: 2px solid var(--ws-brand);
+  background: var(--ws-brand); color: #fff !important; font-family: var(--ws-cond); font-size: 19px; font-weight: 700;
+  line-height: 26.4px; letter-spacing: 0.01em; text-transform: uppercase; text-decoration: none; cursor: pointer; transition: background 0.15s;
+}
+.btn:hover { background: var(--ws-brand-hover); border-color: var(--ws-brand-hover); }
+.btn:disabled, .btn[aria-disabled="true"] { background: #6f6a65; border-color: #6f6a65; cursor: not-allowed; }
+.btnGhost { background: #fff; border-color: var(--ws-line-2); color: var(--ws-ink) !important; }
+.btnGhost:hover { background: var(--ws-soft); border-color: var(--ws-line-2); }
+.btnBlock { width: 100%; }
+.linkArrow { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-family: var(--ws-cond); font-weight: 700; font-size: 16px; text-decoration: none; text-transform: uppercase; }
+.linkArrow svg { transform: rotate(-45deg); }
+.linkArrow:hover { color: var(--ws-hover-ink); }
+
+/* ---------- Hero ---------- */
+/* Cream paper, the "Wear your obsession" lockup in offset orange blocks, and one product cut-out at a time. */
+.hero { position: relative; overflow: hidden; background: var(--ws-soft); padding: 40px 0 0; display: flex; flex-direction: column; }
+.hero::before { content: ""; position: absolute; inset: 0; background: var(--ws-texture) 0 0 / 640px auto; opacity: 0.4; pointer-events: none; }
+.heroCopy { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 32px; }
+/* Figma 1517:3914: two stacked blocks, the second shifted right and touching the first. Sized in em so they scale with the
+   type. The uneven padding cancels the font's own spacing, so the orange is even on all four sides of the letters. */
+.heroTitle { font-family: var(--ws-display); font-weight: 900; font-size: clamp(50px, 16vw, 88px); line-height: 1; margin: 0; text-transform: uppercase; }
+.heroTitle span { display: block; width: fit-content; padding: 0.3286em 0.1221em 0.1316em; background: var(--ws-brand); color: #fff; line-height: 0.48; letter-spacing: -0.015em; white-space: nowrap; }
+.heroTitle .heroTitleB { margin: -0.02em 0 0 0.72em; }
+.heroText { font-size: 20px; line-height: 30px; margin: 0; max-width: 440px; text-wrap: balance; }
+.heroActions { display: flex; flex-wrap: wrap; gap: 12px; }
+/* The shop's arrow turned white, pointing up-right. */
+.heroCtaArrow { flex: none; transform: rotate(-45deg); filter: brightness(0) invert(1); }
+
+/* The next cut-out glides in from the right as the current one glides out to the left, on the same curve. */
+.heroSlides { position: relative; order: 2; width: min(78vw, 420px); aspect-ratio: 1; margin: 28px auto 32px; }
+.heroSlide { position: absolute; inset: 0; opacity: 0; transform: translateX(45%); pointer-events: none; transition: transform 1.1s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.6s ease; }
+.heroSlideOn { opacity: 1; transform: none; }
+.heroSlideOut { opacity: 0; transform: translateX(-45%); }
+.heroSlide img { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 24px 28px rgba(60, 30, 10, 0.18)); }
+@media (prefers-reduced-motion: reduce) { .heroSlide { transition: none; } }
+@media (max-width: 767px) {
+  .hero { padding-top: 32px; }
+  .heroCopy { gap: 22px; }
+  .heroText { font-size: 17px; line-height: 26px; }
+}
+@media (min-width: 768px) and (max-width: 1023px) { .heroSlides { width: 460px; } }
+/* Desktop: fills the first screen but for a strip of the orange band below, copy left, cut-out right of centre. The
+   floating header overlays the top, so the composition is centred in what is left. */
+@media (min-width: 1024px) {
+  .hero { height: calc(100svh - var(--ws-ticker-h) - 72px); min-height: 560px; max-height: 860px; padding: 92px 0 0; flex-direction: row; align-items: center; }
+  .hero > .container { width: 100%; }
+  .heroTitle { font-size: clamp(88px, 8.6vw, 128px); }
+  .heroSlides { position: absolute; order: 0; z-index: 0; top: 104px; bottom: 28px; left: 51%; width: 34%; height: auto; margin: 0; aspect-ratio: auto; }
+}
+
+/* Details of the product on screen (tablet and up), at the right gutter, overlapping the cut-out's lower edge. */
+.heroTag { display: none; }
+@media (min-width: 768px) {
+  .heroTag {
+    position: absolute; z-index: 3; right: max(var(--ws-gutter), 50% - 656px); bottom: 56px; width: 232px; padding: 18px;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 4px; border-radius: 10px; background: #fff; color: var(--ws-ink); text-decoration: none;
+    box-shadow: 0 18px 40px -14px rgba(60, 30, 10, 0.3);
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity 0.6s ease, visibility 0s linear 0.6s, transform 0.25s ease;
+  }
+  /* Only the card for the product on screen shows; it fades in with it. */
+  .heroTagOn { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 0.8s ease 0.2s, visibility 0s, transform 0.25s ease; }
+  .heroTag:hover { transform: translateY(-4px); }
+}
+.heroTagSave { height: 24px; margin-bottom: 6px; padding: 0 10px; border-radius: 12px; background: var(--ws-sale); color: #fff; font-size: 12px; font-weight: 500; display: inline-flex; align-items: center; }
+.heroTagName { font-family: var(--ws-cond); font-size: 21px; font-weight: 700; line-height: 24px; }
+.heroTagCta { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-family: var(--ws-cond); font-weight: 700; font-size: 16px; text-transform: uppercase; }
+
+/* ---------- Sections ---------- */
+.section { padding: 48px 0; }
+@media (min-width: 768px) { .section { padding: 64px 0; } }
+.sectionAlt { background: var(--ws-section); }
+@media (min-width: 1024px) { .section { padding: 96px 0; } }
+/* The first section after the home hero starts closer, so "Shop by category" reads as part of the first screen. */
+.hero + .section { padding-top: 32px; }
+@media (min-width: 768px) { .hero + .section { padding-top: 40px; } }
+@media (min-width: 1024px) { .hero + .section { padding-top: 56px; } }
+.sectionHead { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+.sectionHead > :first-child { min-width: 0; }
+.sectionHead > a { flex: none; }
+@media (min-width: 768px) { .sectionHead { margin-bottom: 32px; } }
+.sectionTitle { font-family: var(--ws-display); font-weight: 900; font-size: 32px; line-height: 1.1; margin: 0; text-transform: uppercase; }
+@media (min-width: 1024px) { .sectionTitle { font-size: 48px; } }
+.sectionSub { color: var(--ws-muted); font-size: 16px; line-height: 24px; margin: 12px 0 0; }
+.h1 { font-family: var(--ws-display); font-weight: 900; font-size: 32px; line-height: 1.2; margin: 0; text-transform: uppercase; }
+@media (min-width: 1024px) { .h1 { font-size: 48px; } }
+.h2 { font-family: var(--ws-display); font-weight: 900; font-size: 24px; line-height: 1.2; margin: 0; text-transform: uppercase; }
+
+/* ---------- Category tiles ---------- */
+.tiles { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 1024px) { .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; } }
+.tile { display: flex; flex-direction: column; text-decoration: none; border: 1px solid var(--ws-line); border-radius: 10px; height: 100%; overflow: hidden; background: #fff; }
+.tileMedia { aspect-ratio: 310 / 387.5; background: var(--ws-soft); overflow: hidden; }
+.tileMedia img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s; }
+.tile:hover .tileMedia img { transform: scale(1.03); }
+.tileLabel { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 16px 18px; border-top: 1px solid #eee; }
+@media (max-width: 767px) { .tileLabel { flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 12px 14px; } }
+.tileName { font-family: var(--ws-cond); font-weight: 700; font-size: 20px; line-height: 24px; }
+.tileCount { color: var(--ws-muted); font-size: 14px; white-space: nowrap; }
+
+/* ---------- Product grid + cards ---------- */
+.grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 359px) { .grid { gap: 8px; } }
+@media (max-width: 767px) { .cardTitle { font-size: 18px; line-height: 21px; } .card { padding: 6px 6px 12px; } }
+@media (min-width: 768px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } }
+@media (min-width: 1200px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* Figma 1955:1913: a white card, the photo on cream with its own radius, condensed bold name, price, and an orange arrow in a
+   thin circle. */
+.card { display: flex; flex-direction: column; gap: 8px; height: 100%; padding: 8px 8px 14px; background: #fff; border: 1px solid var(--ws-line); border-radius: 10px; }
+.cardLink { display: flex; flex-direction: column; gap: 14px; text-decoration: none; }
+/* The whole card opens the product. */
+.cardLink::after { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: 10px; }
+.root .cardLink:focus-visible { outline: none; }
+.cardLink:focus-visible::after { outline: 2px solid var(--ws-ink); outline-offset: 2px; }
+.cardMedia { position: relative; aspect-ratio: 310 / 387.5; background: var(--ws-soft); border-radius: 8px; overflow: hidden; display: grid; place-items: center; }
+.cardMedia img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 50%; transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+/* Hover (mouse devices only): the photo on show zooms well into its middle, where the print or logo sits. The
+   slider pauses while hovered, so the photo stays put; the card's rounded corners crop the edges. */
+@media (hover: hover) { .card:hover .cardMedia img { transform: scale(1.25); } }
+@media (hover: hover) and (prefers-reduced-motion: reduce) { .card:hover .cardMedia img { transform: none; } }
+/* Photo slider (ProductCard): every photo is its own opaque slide in a track that slides one photo width every
+   7 seconds, so a transparent product photo never shows another photo through it. */
+.card { position: relative; }
+.cardTrack { position: absolute; inset: 0; display: flex; transition: transform 0.6s cubic-bezier(0.65, 0, 0.35, 1); }
+.cardTrackInstant { transition: none; }
+.cardSlide { position: relative; flex: 0 0 100%; height: 100%; background: var(--ws-soft); overflow: hidden; }
+.cardPager { position: absolute; left: 50%; bottom: 10px; z-index: 1; transform: translateX(-50%); display: flex; gap: 4px; pointer-events: none; }
+.cardPager span { width: 5px; height: 5px; border-radius: 3px; background: rgba(30, 30, 30, 0.22); transition: width 0.3s, background 0.3s; }
+.cardPager .cardPagerOn { background: rgba(30, 30, 30, 0.7); width: 14px; }
+@media (prefers-reduced-motion: reduce) { .cardTrack { transition: none; } }
+.cardBadge {
+  position: absolute; z-index: 1; left: 10px; top: 10px; height: 26px; padding: 0 12px; border-radius: 13px;
+  background: rgba(255, 255, 255, 0.9); color: #414141; font-size: 12px; font-weight: 500; display: inline-flex; align-items: center;
+}
+.cardBadgeSale { background: var(--ws-sale); color: #fff; }
+.cardBadgeOut { background: rgba(30, 30, 30, 0.75); color: #fff; }
+@media (max-width: 767px) { .cardBadge { left: 8px; top: 8px; height: 22px; padding: 0 9px; border-radius: 11px; font-size: 11px; } }
+.cardBuy { order: 1; }
+.cardDots { display: flex; align-items: center; gap: 6px; margin: 0; padding: 0 8px; }
+.cardDot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(30, 30, 30, 0.2); flex: none; }
+.cardDotMore { font-size: 12px; line-height: 16px; color: var(--ws-muted); }
+.cardTitle { font-family: var(--ws-cond); font-size: 21px; font-weight: 700; line-height: 24px; letter-spacing: -0.01em; margin: 0; padding: 0 8px; }
+.cardBuy { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding: 0 4px 0 8px; }
+.cardGo { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--ws-line); border-radius: 50%; transition: background 0.2s; }
+.cardGo svg { transform: rotate(-45deg); }
+.card:hover .cardGo { background: var(--ws-soft); }
+@media (max-width: 767px) { .cardGo { display: none; } .cardBuy { padding: 0 8px; } }
+.cardTitle { transition: color 0.15s; }
+.cardLink:hover .cardTitle { color: var(--ws-hover-ink); }
+/* ---------- Featured collection: orange band with the ES paper texture ---------- */
+.specials { position: relative; background: var(--ws-brand); color: #fff; }
+.specials::before { content: ""; position: absolute; inset: 0; background: var(--ws-texture) 0 0 / 640px auto; opacity: 0.4; pointer-events: none; }
+.specialsBody { position: relative; padding-top: 56px; padding-bottom: 56px; }
+.specialsHead { display: flex; flex-direction: column; gap: 10px; margin-bottom: 28px; }
+.specialsTitle { margin: 0; font-family: var(--ws-display); font-weight: 900; font-size: 48px; line-height: 1; text-transform: uppercase; text-wrap: balance; }
+.root .specialsText { margin: 0; font-size: 19px; font-weight: 700; line-height: 26px; font-family: var(--ws-cond); }
+.specialsFoot { margin-top: 28px; }
+.root .specialsCta {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 26px; border-radius: 26px;
+  background: #fff; color: var(--ws-ink); font-family: var(--ws-cond); font-weight: 700; font-size: 19px; text-transform: uppercase; text-decoration: none; transition: background 0.15s;
+}
+.root .specialsCta:hover { background: var(--ws-soft); }
+.specials .card { color: var(--ws-ink); border-color: transparent; }
+@media (min-width: 1024px) { .specialsBody { padding-top: 88px; padding-bottom: 88px; } .specialsTitle { font-size: 80px; } .specialsHead { margin-bottom: 36px; } }
+
+/* Specials scroller: 4 cards in view everywhere. Tablets and up: one row of 4. Phones: a 2 × 2 block of 4 that
+   scrolls sideways, with the next column peeking in. The list bleeds to the screen edge so cards scroll out past
+   the gutter. No scrollbar: arrows on desktop with a mouse, swipe on touch; the peeking fifth card says
+   there's more. */
+.specialsRail { position: relative; }
+.specialsList {
+  --gap: 12px;
+  list-style: none; margin: 0 calc(var(--ws-gutter) * -1); padding: 0 var(--ws-gutter) 4px;
+  display: grid; grid-auto-flow: column; grid-template-rows: auto auto; gap: var(--gap);
+  grid-auto-columns: calc((100% - var(--ws-gutter) * 2 - var(--gap)) / 2.15);
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding: 0 var(--ws-gutter); scrollbar-width: none;
+}
+.specialsList::-webkit-scrollbar { display: none; }
+.specialsList > li { min-width: 0; scroll-snap-align: start; }
+@media (min-width: 768px) {
+  .specialsList { --gap: 20px; grid-template-rows: auto; grid-auto-columns: calc((100% - var(--ws-gutter) * 2 - var(--gap) * 3) / 4); }
+}
+@media (min-width: 1024px) { .specialsList { --gap: 24px; } }
+/* Arrows that page the row by one screenful of cards (desktop, mouse); each hides at its end. */
+.railArrow {
+  position: absolute; top: calc(50% - 60px); z-index: 2; display: none; align-items: center; justify-content: center;
+  width: 48px; height: 48px; border: 0; border-radius: 50%; background: #fff; cursor: pointer;
+  box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.45); transition: opacity 0.2s, transform 0.2s;
+}
+.railArrow svg { width: 20px; height: 20px; }
+.railArrowPrev { left: -24px; }
+.railArrowPrev svg { transform: rotate(180deg); }
+.railArrowNext { right: -24px; }
+.railArrow:hover { transform: scale(1.06); }
+.railArrow:disabled { opacity: 0; pointer-events: none; }
+.railArrow:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+@media (min-width: 1024px) and (hover: hover) { .railArrow { display: inline-flex; } }
+@media (min-width: 1024px) and (max-width: 1439px) { .railArrowPrev { left: -14px; } .railArrowNext { right: -14px; } }
+/* Phone cards are ~165px wide: tighter type so names and prices fit. */
+@media (max-width: 767px) { .specialsList .price { font-size: 14px; line-height: 20px; gap: 6px; } }
+
+.price { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 8px; font-size: 16px; font-weight: 700; line-height: 24px; }
+.compareAt { font-size: 16px; color: var(--ws-muted); font-weight: 400; }
+.cardMeta { color: var(--ws-muted); font-size: 14px; line-height: 21px; margin: -4px 0 0; }
+.badge { align-self: flex-start; font-size: 14px; font-weight: 600; padding: 2px 10px; border-radius: 12px; background: var(--ws-soft); border: 1px solid var(--ws-line-2); }
+.noImage { color: var(--ws-muted); font-size: 14px; padding: 16px; text-align: center; }
+
+/* ---------- Listing toolbar ---------- */
+/* Compact listing header: title + count on the left, sort on the right. */
+.listHead { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.listTitle { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.listDesc { color: var(--ws-muted); font-size: 14px; line-height: 21px; margin: 8px 0 0; max-width: 560px; }
+@media (max-width: 767px) { .listDesc { display: none; } }
+.toolbar { display: flex; align-items: center; flex: none; margin: 0; }
+.toolbar .select { height: 40px; border-radius: 20px; padding: 0 40px 0 18px; background-position: right 14px center; font-size: 14px; max-width: 46vw; }
+@media (max-width: 767px) { .toolbar .select { font-size: 16px; } }
+/* Filter strip: product types in this list, "On sale", "In stock". Swipeable on phones. */
+.filterBar {
+  display: flex; align-items: center; gap: 8px; margin: 16px calc(-1 * var(--ws-gutter)) 20px; padding: 2px var(--ws-gutter);
+  overflow-x: auto; scrollbar-width: none; scroll-padding: 0 var(--ws-gutter);
+}
+.filterBar::-webkit-scrollbar { display: none; }
+@media (min-width: 1024px) { .filterBar { flex-wrap: wrap; overflow: visible; margin-left: 0; margin-right: 0; padding: 0; margin-bottom: 28px; } }
+/* No heading (a page whose banner is the title): the sort shares the filter row, at its right
+   end, instead of sitting alone on a row above the chips. Phones keep sort above the swipeable chips. */
+.listNoHead { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; padding-top: 24px; }
+.listNoHead > .listHead { grid-column: 2; grid-row: 1; }
+.listNoHead > .filterBar { grid-column: 1 / -1; grid-row: 2; }
+.listNoHead > :not(.listHead):not(.filterBar) { grid-column: 1 / -1; }
+@media (min-width: 1024px) {
+  .listNoHead { padding-top: 32px; }
+  .listNoHead > .filterBar { grid-column: 1; grid-row: 1; align-self: center; margin-top: 0; }
+  .listNoHead > .listHead { align-self: start; margin-bottom: 28px; }
+}
+.filterChip {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 18px;
+  border: 1px solid var(--ws-line-2); background: #fff; font: inherit; font-size: 14px; font-weight: 500; line-height: 21px; color: var(--ws-ink);
+  cursor: pointer; white-space: nowrap; transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+.filterChip:hover { color: var(--ws-hover-ink); }
+.filterChip[aria-pressed="true"] { background: var(--ws-ink); border-color: var(--ws-ink); color: #fff; }
+.filterCount { font-size: 12px; color: var(--ws-muted); }
+.filterChip[aria-pressed="true"] .filterCount { color: rgba(255, 255, 255, 0.7); }
+.filterDivider { flex: none; width: 1px; height: 20px; background: var(--ws-line-2); margin: 0 4px; }
+.listBody { padding-bottom: 96px; }
+@media (max-width: 767px) { .listBody { padding-bottom: 64px; } }
+/* Dense, photo-led listing grid. */
+.gridDense { gap: 8px; }
+@media (min-width: 768px) { .gridDense { gap: 12px; } }
+.sortLabel { display: inline-flex; align-items: center; gap: 10px; font-weight: 500; }
+.select {
+  height: 48px; border: 1px solid var(--ws-line-2); border-radius: 24px; padding: 0 44px 0 20px; font: inherit; font-size: 16px; font-weight: 500; color: var(--ws-ink);
+  -webkit-appearance: none; appearance: none; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 6l4 4 4-4' stroke='%231e1e1e' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 16px center / 16px 16px; cursor: pointer; transition: border-color 0.15s;
+}
+.select:hover { border-color: var(--ws-ink); }
+/* Themed dropdown (Dropdown.tsx). */
+.dropdown { position: relative; }
+.dropdownButton {
+  display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 168px; height: 40px; padding: 0 14px 0 18px;
+  border: 1px solid var(--ws-line-2); border-radius: 20px; background: #fff; color: var(--ws-ink); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer;
+  transition: border-color 0.15s;
+}
+.dropdownButton:hover, .dropdownButton[aria-expanded="true"] { border-color: var(--ws-ink); }
+.dropdownChevron { transition: transform 0.2s; }
+.dropdownButton[aria-expanded="true"] .dropdownChevron { transform: rotate(180deg); }
+.dropdownList {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 25; min-width: 100%; margin: 0; padding: 6px; list-style: none;
+  background: #fff; border: 1px solid var(--ws-hairline); border-radius: 14px; box-shadow: 0 12px 32px -8px rgba(30, 30, 30, 0.18);
+  animation: gsPop 0.14s ease-out;
+}
+@keyframes gsPop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.dropdownOption {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 9px 12px; border-radius: 9px;
+  font-size: 14px; line-height: 20px; white-space: nowrap; cursor: pointer;
+}
+.dropdownOptionActive { background: var(--ws-soft); }
+.dropdownOption[aria-selected="true"] { font-weight: 500; }
+@media (max-width: 767px) { .dropdownButton { min-width: 0; font-size: 15px; } }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0 0 24px; padding: 0; }
+.chip { display: inline-flex; align-items: center; height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid var(--ws-line-2); text-decoration: none; font-weight: 500; font-size: 16px; background: #fff; }
+.chip[aria-current="page"] { background: var(--ws-ink); color: #fff; border-color: var(--ws-ink); }
+
+/* Top of inner pages (listing, cart, product): the room the breadcrumb used to take, so the heading or photos
+   don't sit tight under the navbar. */
+.pageTop { padding-top: 24px; }
+@media (min-width: 1024px) { .pageTop { padding-top: 16px; } }
+
+/* ---------- Notices ---------- */
+/* Plain and quiet: a soft tinted panel, thin border, no side bar or heavy shadow. */
+.notice { border: 1px solid #ececec; background: #fafafa; color: var(--ws-ink); padding: 14px 18px; border-radius: 12px; font-size: 15px; line-height: 22px; }
+.noticeError { background: #fdf4f3; border-color: #f5d9d6; color: #7a2118; }
+.noticeSuccess { background: #f3f8f4; border-color: #d8e9dc; }
+.empty { text-align: center; padding: 64px 0; }
+.empty p { color: var(--ws-muted); }
+/* Empty cart: a friendly panel with next steps, then real products to pick from. */
+.emptyCart { display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 40px 24px; border-radius: 20px; background: var(--ws-soft); text-align: center; }
+.emptyCartIcon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); }
+.emptyCartTitle { font-family: var(--ws-display); font-weight: 900; font-size: 28px; line-height: 1.1; margin: 0; text-transform: uppercase; }
+.root .emptyCart p { margin: -8px 0 0; max-width: 420px; color: var(--ws-muted); font-size: 16px; line-height: 24px; }
+.emptyCartActions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.emptyCart .chips { justify-content: center; margin: 4px 0 0; }
+.emptyCart .chip { height: 38px; padding: 0 16px; font-size: 14px; }
+.emptyCartSuggest { margin-top: 56px; }
+
+/* ---------- Support & legal pages (PolicyPage, contact) ---------- */
+/* One readable column (about 75 characters), the shop's type, green links. */
+.policy { max-width: 808px; padding-top: 32px; padding-bottom: 96px; }
+@media (min-width: 1024px) { .policy { padding-top: 24px; } }
+.policyHead { display: flex; flex-direction: column; gap: 8px; margin-bottom: 32px; }
+.root .policyKicker { margin: 0; font-family: var(--ws-cond); font-weight: 700; font-size: 14px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ws-brand-text); }
+.root .policyMeta { margin: 0; font-size: 14px; color: var(--ws-muted); }
+.root .policyLead { margin: 4px 0 0; max-width: 620px; font-size: 18px; line-height: 28px; color: rgba(30, 30, 30, 0.78); }
+.policyToc { margin: 0 0 40px; padding: 20px 24px; border-radius: 16px; background: var(--ws-soft); }
+.policyToc ol { margin: 0; padding: 0 0 0 20px; columns: 2 240px; column-gap: 32px; }
+.policyToc li { break-inside: avoid; padding: 3px 0; font-size: 15px; line-height: 22px; }
+.policyToc a { color: var(--ws-ink); text-decoration: none; }
+.policyToc a:hover { color: var(--ws-brand-text); text-decoration: underline; }
+.policyBody { color: #222; }
+.policyBody h2, .policyBody h3 { font-family: var(--ws-cond); font-weight: 700; text-transform: uppercase; color: var(--ws-ink); scroll-margin-top: 132px; }
+.policyBody h2 { font-size: 22px; line-height: 28px; margin: 44px 0 12px; }
+.policyBody h3 { font-size: 18px; line-height: 24px; margin: 32px 0 10px; }
+.policyBody h2:first-child, .policyBody h3:first-child { margin-top: 0; }
+.policyBody p { margin: 0 0 16px; }
+.policyBody ul { margin: 0 0 20px; padding-left: 22px; }
+.policyBody li { margin: 0 0 10px; }
+.policyBody li::marker { color: var(--ws-brand-text); }
+.policyBody a, .contactNote a { color: var(--ws-brand-text); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.policyBody a:hover, .contactNote a:hover { color: var(--ws-hover-ink); }
+.policyBody strong { font-weight: 700; color: var(--ws-ink); }
+.policyHelp { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-top: 56px; padding: 32px; border-radius: 20px; background: var(--ws-soft); }
+.root .policyHelp p { margin: 0; color: var(--ws-muted); }
+.policyHelp .emptyCartActions { justify-content: flex-start; margin-top: 4px; }
+@media (max-width: 767px) {
+  .policyBody h2 { font-size: 19px; line-height: 24px; margin-top: 36px; }
+  .policyBody h3 { font-size: 16px; line-height: 22px; }
+  .policyToc { padding: 16px 18px; }
+  .policyHelp { padding: 24px 20px; }
+  .root .policyLead { font-size: 16px; line-height: 24px; }
+}
+/* Contact */
+.contactCard { display: flex; flex-direction: column; gap: 14px; padding: 32px; border-radius: 20px; border: 1px solid var(--ws-line); background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 18px 40px -28px rgba(0, 0, 0, 0.25); }
+.contactCard .legend { margin: 0; }
+.contactCard h3.legend { margin-top: 12px; }
+.root .contactEmail { margin: 0; font-family: var(--ws-cond); font-weight: 700; font-size: 24px; line-height: 30px; overflow-wrap: anywhere; color: var(--ws-ink); }
+.contactCard .emptyCartActions { justify-content: flex-start; }
+.contactCard .help:empty { display: none; }
+.contactTopics { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.contactTopics .chip { height: 40px; padding: 0 16px; font-size: 15px; transition: border-color 0.15s, background 0.15s; }
+.contactTopics .chip:hover { border-color: var(--ws-ink); background: var(--ws-soft); }
+.contactGrid { display: grid; gap: 16px; margin-top: 24px; }
+@media (min-width: 768px) { .contactGrid { grid-template-columns: 1fr 1fr; } }
+.contactPanel { display: flex; flex-direction: column; gap: 12px; padding: 24px; border-radius: 16px; background: var(--ws-soft); }
+.contactPanel .legend { margin: 0; }
+.contactPanel ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; font-size: 15px; line-height: 23px; color: #333; }
+.contactPanel li::marker { color: var(--ws-brand-text); }
+.contactPanel .linkArrow { margin-top: auto; }
+.root .contactNote { margin: 28px 0 0; font-size: 14px; line-height: 22px; color: var(--ws-muted); }
+@media (max-width: 767px) { .contactCard { padding: 24px 20px; } .root .contactEmail { font-size: 19px; line-height: 26px; } }
+@media (min-width: 768px) { .emptyCart { padding: 56px 32px; } .emptyCartTitle { font-size: 36px; } .emptyCartSuggest { margin-top: 72px; } }
+
+/* ---------- Product detail: photo grid + sticky buy card ---------- */
+.pdp { display: grid; gap: 20px; padding-bottom: 96px; }
+@media (min-width: 1024px) { .pdp { grid-template-columns: minmax(0, 1fr) 420px; gap: 24px; align-items: start; } }
+@media (min-width: 1280px) { .pdp { grid-template-columns: minmax(0, 1fr) 460px; } }
+
+.gallery { min-width: 0; }
+/* Mobile: full-bleed swipe strip. */
+.galleryGrid {
+  list-style: none; display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+  margin: 0 calc(-1 * var(--ws-gutter)); padding: 0 var(--ws-gutter); scroll-padding: 0 var(--ws-gutter);
+}
+.galleryGrid::-webkit-scrollbar { display: none; }
+.galleryGrid li { flex: 0 0 86%; scroll-snap-align: start; }
+.gallerySingle li { flex-basis: 100%; }
+.galleryItem { display: block; width: 100%; padding: 0; border: 0; background: var(--ws-soft); border-radius: 12px; overflow: hidden; cursor: zoom-in; aspect-ratio: 4 / 5; }
+.galleryItem img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.galleryItem:hover img { transform: scale(1.04); }
+.galleryEmpty { display: grid; place-items: center; cursor: default; }
+.galleryCount { margin: 10px 0 0; text-align: center; font-size: 12px; line-height: 16px; color: var(--ws-muted); }
+/* Desktop: every photo in a two-column grid. */
+@media (min-width: 1024px) {
+  .galleryGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; overflow: visible; margin: 0; padding: 0; }
+  .galleryGrid li { flex: none; }
+  .gallerySingle { grid-template-columns: minmax(0, 1fr); }
+  .gallerySingle .galleryItem { aspect-ratio: 1 / 1; }
+  .galleryCount { display: none; }
+}
+
+.buyCol { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+/* Below the floating sticky header (25 + 66 + 25px) with a little air. */
+@media (min-width: 1024px) { .buyCol { position: sticky; top: 132px; } }
+.buyCard, .pdpCard { background: #fff; border: 1px solid var(--ws-line); border-radius: 12px; padding: 20px; }
+.buyCard { display: flex; flex-direction: column; gap: 20px; }
+@media (min-width: 1024px) { .buyCard, .pdpCard { padding: 24px; } .pdpInfo { padding-top: 4px; padding-bottom: 4px; } }
+.buyHead { display: flex; flex-direction: column; gap: 8px; }
+.pdpTitle { font-family: var(--ws-display); font-weight: 900; font-size: 28px; line-height: 33.6px; margin: 0; text-transform: uppercase; }
+.buyCard .price { font-size: 23px; line-height: 27.6px; }
+.buyCard .compareAt { font-size: 23px; }
+
+.pdpChips { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; }
+.pdpChip { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border-radius: 14px; background: var(--ws-soft); color: #414141; font-size: 12px; font-weight: 500; line-height: 16px; }
+.pdpChipOk { background: #e7f2ea; color: #1d6431; }
+.pdpChipLow { background: #fbe9ec; color: var(--ws-error); }
+.pdpChipSale { background: #fbe9ec; color: var(--ws-sale); }
+
+.colorThumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+.colorThumb { position: relative; width: 64px; height: 80px; padding: 0; border: 1px solid var(--ws-line-2); border-radius: 8px; overflow: hidden; background: var(--ws-soft); cursor: pointer; display: grid; place-items: center; transition: border-color 0.15s, box-shadow 0.15s; }
+.colorThumb img { width: 100%; height: 100%; object-fit: cover; }
+.colorThumb:hover:not(:disabled) { border-color: var(--ws-ink); }
+.colorThumb[aria-pressed="true"] { border-color: var(--ws-ink); box-shadow: 0 0 0 1px var(--ws-ink); }
+.colorThumb:disabled { opacity: 0.45; cursor: not-allowed; }
+.colorThumb:disabled::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top right, transparent calc(50% - 1px), #6b6b6b, transparent calc(50% + 1px)); }
+
+/* Size guide (SizeGuide.tsx): a text button at the right end of the Size legend (a flex row), opening a modal dialog. */
+.sizeLegend { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
+.legend .sizeLegendLabel { font: inherit; color: inherit; text-transform: inherit; }
+.sizeGuideBtn {
+  flex: none; display: inline-flex; align-items: center; min-height: 24px; padding: 0; border: 0; background: none; cursor: pointer;
+  text-transform: none;
+  font: inherit; font-family: var(--ws-font-body), Roboto, sans-serif; font-size: 14px; font-weight: 500; color: var(--ws-ink); text-decoration: underline; text-underline-offset: 3px;
+}
+.sizeGuideBtn:hover { color: var(--ws-hover-ink); }
+.sizeGuideBtn:focus-visible { outline: 2px solid var(--ws-ink); outline-offset: 2px; border-radius: 2px; }
+.sizeDialog { width: min(560px, calc(100vw - 32px)); max-height: min(86vh, 760px); padding: 0; border: 0; border-radius: 16px; overflow: auto; overscroll-behavior: contain; }
+.sizeDialog::backdrop { background: rgba(0, 0, 0, 0.55); }
+.sizeDialogInner { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; padding: 24px; }
+.sizeDialogHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
+.sizeDialogHead .h2 { margin: 0; }
+.sizeDialogClose { display: grid; place-items: center; width: 44px; height: 44px; margin: -10px -10px -10px 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.sizeDialogClose:hover { background: var(--ws-soft); }
+.root .sizeDialogProduct, .sizeDialogProduct { margin: -10px 0 0; color: var(--ws-muted); font-size: 15px; }
+.sizeDialogSection { width: 100%; }
+.sizeDialogSection .legend { margin: 0 0 8px; }
+.sizeDialogSection p, .sizeDialogSection ul { margin: 0; font-size: 15px; line-height: 23px; color: #333; }
+.sizeDialogSection ul { padding-left: 20px; }
+.sizeDialogTable { max-width: 100%; overflow-x: auto; }
+.sizeDialogTable table { border-collapse: collapse; font-size: 14px; min-width: 100%; }
+.sizeDialogTable th, .sizeDialogTable td { padding: 8px 10px; border-bottom: 1px solid var(--ws-line); text-align: left; white-space: nowrap; }
+.sizeDialogNote { margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--ws-soft); font-size: 14px; line-height: 21px; color: #333; }
+@media (max-width: 479px) { .sizeDialogInner { padding: 20px 16px; } }
+.sizeGrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 359px) { .sizeGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.optionList { display: flex; flex-wrap: wrap; gap: 8px; }
+.optionList .sizeBtn { padding: 0 16px; }
+.sizeBtn { height: 44px; padding: 0 4px; border: 1px solid var(--ws-line-2); border-radius: 10px; background: #fff; font: inherit; font-size: 14px; font-weight: 500; line-height: 21px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: border-color 0.15s, background 0.15s, color 0.15s; }
+/* A lone size ("One size") sizes to its label instead of squeezing into one fifth of the row. */
+.sizeGrid > .sizeBtn:only-child { grid-column: 1 / -1; justify-self: start; padding: 0 18px; }
+.sizeBtn:hover:not(:disabled) { border-color: var(--ws-ink); }
+.sizeBtn[aria-pressed="true"] { background: var(--ws-ink); border-color: var(--ws-ink); color: #fff; }
+.sizeBtn:disabled { background: var(--ws-soft); border-color: transparent; color: #8a8a8a; text-decoration: line-through; cursor: not-allowed; }
+
+.buyRow { display: flex; gap: 8px; align-items: stretch; }
+/* Phones: bottom Add to Cart bar, shown while the card's own button is off screen. */
+.stickyBuy {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; align-items: center; gap: 12px;
+  padding: 10px var(--ws-gutter) calc(10px + env(safe-area-inset-bottom)); background: rgba(255, 255, 255, 0.97);
+  border-top: 1px solid var(--ws-line); box-shadow: 0 -8px 24px rgba(30, 30, 30, 0.08);
+  transform: translateY(110%); transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.stickyBuyOn { transform: none; }
+.stickyBuy .btn { flex: none; min-height: 48px; padding: 0 20px; }
+.stickyBuyText { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.stickyBuyName { font-size: 14px; line-height: 18px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stickyBuy .price { font-size: 15px; line-height: 20px; }
+.stickyBuy .compareAt { display: none; }
+@media (min-width: 1024px) { .stickyBuy { display: none; } }
+.buyRow .btn { flex: 1; min-height: 52px; padding: 0 20px; }
+.buyRow .qtyRow { flex: none; }
+.buyRow .qtyBtn { width: 40px; }
+.buyRow .qtyValue { width: 32px; }
+
+.pdpTrust { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; text-align: center; }
+.pdpTrust li, .pdpTrust a { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; font-weight: 500; text-decoration: none; }
+.pdpTrust svg { width: 24px; height: 24px; }
+.pdpTrust a { transition: color 0.15s; }
+.pdpTrust a:hover { color: var(--ws-hover-ink); }
+.pdpInfo { padding-top: 4px; padding-bottom: 4px; }
+.pdpInfo .details:first-child { border-top: 0; }
+.pdpInfo .details:last-of-type { border-bottom: 0; }
+.details summary::after { content: "+"; margin-left: auto; font-family: var(--ws-font-body), Roboto, sans-serif; font-size: 20px; font-weight: 400; }
+.details[open] summary::after { content: "\2212"; }
+.details summary::-webkit-details-marker { display: none; }
+.details summary { list-style: none; }
+.details .prose { padding-bottom: 16px; }
+.fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.legend { font-family: var(--ws-cond); font-size: 14px; font-weight: 700; text-transform: uppercase; margin: 0 0 10px; padding: 0; }
+.legend span { font-family: var(--ws-font-body), Roboto, sans-serif; font-weight: 400; text-transform: none; color: var(--ws-muted); }
+.swatch { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.25); flex: none; }
+.qtyRow { display: inline-flex; align-items: center; border: 1px solid var(--ws-line-2); border-radius: 26px; overflow: hidden; }
+.qtyBtn { width: 52px; height: 50px; border: 0; background: #fff; font: inherit; font-size: 22px; cursor: pointer; }
+.qtyBtn:hover:not(:disabled) { background: var(--ws-soft); }
+.qtyBtn:disabled { color: #b0b0b0; cursor: not-allowed; }
+.qtyValue { width: 48px; height: 50px; text-align: center; font-size: 16px; font-weight: 600; display: grid; place-items: center; }
+.stockNote { font-size: 16px; margin: 0; }
+.stockLow { color: var(--ws-error); font-weight: 600; }
+.help { font-size: 14px; color: var(--ws-muted); margin: 0; }
+.fieldError { color: var(--ws-error); font-weight: 500; font-size: 15px; line-height: 22px; margin: 0; }
+
+/* Added-to-cart confirmation: a clean white card, check + title, item, subtotal, two equal buttons. */
+.added { display: flex; flex-direction: column; gap: 6px; padding: 18px; border: 1px solid #ececec; border-radius: 14px; background: #fff; box-shadow: 0 8px 24px -16px rgba(0,0,0,0.18); animation: gsAddedIn 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+.added p { margin: 0; }
+.addedHead { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; line-height: 22px; color: var(--ws-ink); margin-bottom: 4px !important; }
+.addedCheck { width: 20px; height: 20px; flex: none; color: var(--ws-success); }
+.addedItem { font-size: 15px; line-height: 22px; color: var(--ws-ink); }
+.addedItem span { display: block; color: var(--ws-muted); font-size: 14px; }
+.addedTotal { display: flex; justify-content: space-between; font-size: 15px; line-height: 22px; color: var(--ws-muted); padding-top: 10px; margin-top: 4px !important; border-top: 1px solid #f0f0f0; }
+.addedTotal strong { color: var(--ws-ink); font-weight: 600; }
+.addedWarn { font-size: 14px; color: var(--ws-error); }
+.addedActions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.addedActions .btn { min-height: 46px; height: 46px; padding: 0 14px; font-size: 15px; width: 100%; white-space: nowrap; border-width: 1px; }
+.addedActions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 479px) { .addedActions { grid-template-columns: 1fr; } }
+@keyframes gsAddedIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .added { animation: none; } }
+.prose { font-size: 16px; line-height: 28.8px; }
+.prose p { margin: 0 0 1em; }
+.details { border-top: 1px solid var(--ws-line-2); }
+.details:last-of-type { border-bottom: 1px solid var(--ws-line-2); }
+.details summary { cursor: pointer; font-family: var(--ws-cond); font-weight: 700; font-size: 16px; text-transform: uppercase; min-height: 56px; display: flex; align-items: center; }
+
+.dialog { border: 0; padding: 0; border-radius: 12px; max-width: min(1000px, 96vw); max-height: 94vh; }
+.dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
+.dialogInner { position: relative; }
+.dialogInner img { max-height: 90vh; width: auto; margin: 0 auto; }
+.dialogClose { position: absolute; top: 12px; right: 12px; }
+.dialogNav { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; background: rgba(255, 255, 255, 0.92); border-radius: 30px; padding: 4px; font-size: 14px; font-weight: 600; }
+.dialogNav .btn { min-height: 44px; width: 44px; padding: 0; }
+
+/* ---------- Cart ---------- */
+.cartLayout { display: grid; gap: 32px; padding-bottom: 96px; }
+@media (min-width: 1024px) { .cartLayout { grid-template-columns: minmax(0, 1fr) 400px; align-items: start; gap: 48px; } }
+.lines { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ws-line-2); }
+.line { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; padding: 24px 0; border-bottom: 1px solid var(--ws-line-2); }
+@media (min-width: 768px) { .line { grid-template-columns: 124px minmax(0, 1fr) auto; gap: 24px; } }
+.lineImg { aspect-ratio: 310 / 387.5; background: var(--ws-soft); border-radius: 12px; overflow: hidden; }
+.lineImg img { width: 100%; height: 100%; object-fit: cover; }
+.lineName { font-size: 16px; font-weight: 500; margin: 0; }
+.lineMeta { color: var(--ws-muted); margin: 2px 0 12px; font-size: 14px; }
+.lineControls { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.linkBtn { background: none; border: 0; padding: 0 4px; min-height: 44px; font: inherit; font-size: 16px; color: var(--ws-ink); text-decoration: underline; cursor: pointer; }
+.lineTotal { font-size: 16px; font-weight: 700; grid-column: 2; margin: 0; }
+@media (min-width: 768px) { .lineTotal { grid-column: 3; text-align: right; } }
+.summary { background: var(--ws-section); border: 1px solid var(--ws-line); border-radius: 12px; padding: 28px; display: flex; flex-direction: column; gap: 16px; }
+.summaryRow { display: flex; justify-content: space-between; font-size: 20px; font-weight: 700; }
+
+/* ---------- Newsletter ---------- */
+.newsletter { padding: 64px 0; }
+@media (min-width: 1024px) { .newsletter { padding: 96px 0; } }
+.newsCard { background: var(--ws-soft); border-radius: 12px; overflow: hidden; display: grid; grid-template-columns: 1fr; }
+@media (min-width: 1024px) { .newsCard { grid-template-columns: minmax(0, 1fr) minmax(0, 610px); } }
+.newsCopy { padding: 32px 24px; display: flex; flex-direction: column; justify-content: center; gap: 28px; }
+@media (min-width: 768px) { .newsCopy { padding: 48px; gap: 32px; } }
+.newsTitle { font-family: var(--ws-display); font-weight: 900; font-size: 36px; line-height: 1; margin: 0; max-width: 440px; text-wrap: balance; text-transform: uppercase; }
+@media (min-width: 1024px) { .newsTitle { font-size: 56px; } }
+.newsText { font-size: 16px; line-height: 24px; color: rgba(30, 30, 30, 0.78); margin: 0; max-width: 470px; }
+.newsPoints { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.newsPoints li { display: flex; align-items: center; gap: 16px; font-size: 16px; line-height: 24px; color: rgba(30, 30, 30, 0.78); }
+.newsPoints strong { color: var(--ws-ink); font-weight: 500; }
+.newsIcon { flex: none; width: 40px; height: 40px; border-radius: 20px; background: rgba(30, 30, 30, 0.08); display: grid; place-items: center; }
+.newsActions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; }
+.newsNote { font-size: 12px; color: rgba(30, 30, 30, 0.6); margin: 0; }
+.newsImage { position: relative; min-height: 420px; background: var(--ws-brand); overflow: hidden; }
+.newsImage::before { content: ""; position: absolute; inset: 0; background: var(--ws-texture) 0 0 / 640px auto; opacity: 0.4; }
+@media (max-width: 767px) { .newsImage { display: none; } .newsletter { padding: 48px 0; } }
+.newsImage img { position: absolute; left: 50%; top: 40px; width: min(108%, 640px); max-width: none; transform: translateX(-50%); filter: drop-shadow(0 20px 30px rgba(60, 15, 0, 0.3)); }
+
+/* ---------- Footer ---------- */
+/* Black, as in the newsletter header: the lockup across the full width, the tag ribbon under it, then the links. */
+.footer { background: #fff; margin-top: auto; }
+.footerMain { background: var(--ws-black); color: #fff; }
+.footerArt { padding-top: 48px; display: flex; flex-direction: column; gap: 10px; }
+@media (min-width: 1024px) { .footerArt { padding-top: 72px; gap: 16px; } }
+/* The lockup carries a 1312px width attribute; scale it to the column so it doesn't push the page wider than a phone. */
+.footerArt svg { display: block; width: 100%; height: auto; }
+.ribbon { display: flex; flex-direction: column; gap: 5px; overflow: hidden; }
+.ribbonRow { display: flex; gap: 5px; white-space: nowrap; }
+.ribbonRow:nth-child(2) { margin-left: -48px; }
+.ribbonRow:nth-child(3) { margin-left: -16px; }
+.ribbonRow span { flex: none; padding: 5px 8px 4px; font-family: var(--ws-cond); font-size: 14px; font-weight: 700; line-height: 16px; text-transform: uppercase; }
+@media (min-width: 1024px) { .ribbonRow span { padding: 7px 11px 6px; font-size: 19px; line-height: 21px; } }
+.footerBase { background: var(--ws-black); color: #fff; border-top: 1px solid rgba(255, 255, 255, 0.14); }
+
+.footerCols { padding-top: 48px; padding-bottom: 32px; display: grid; gap: 32px 16px; grid-template-columns: 1fr 1fr; }
+.footerCols > :first-child { grid-column: 1 / -1; }
+@media (min-width: 768px) { .footerCols { padding-top: 64px; grid-template-columns: 1.4fr 1fr 1fr; gap: 32px; } .footerCols > :first-child { grid-column: auto; } }
+.footerText { color: #fff; font-size: 16px; line-height: 24px; margin: 8px 0 0; max-width: 346px; }
+@media (min-width: 768px) { .footerText { font-size: 18px; line-height: 28.8px; } }
+.footerHeading { font-family: var(--ws-cond); font-weight: 700; font-size: 15px; line-height: 24px; margin: 0 0 4px; text-transform: uppercase; color: var(--ws-brand); }
+.footerList { list-style: none; margin: 0; padding: 0; }
+.footerList a { display: inline-flex; align-items: center; min-height: 44px; font-size: 16px; line-height: 21px; text-decoration: none; color: #fff; }
+@media (min-width: 768px) { .footerList a { min-height: 53px; font-size: 17px; } } /* Figma: 17px with 16px above and below */
+.footerList a:hover { color: rgba(255, 255, 255, 0.72); }
+.footerBottom { padding-top: 24px; padding-bottom: 24px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 12px; font-size: 13px; line-height: 24px; color: #fff; }
+@media (min-width: 768px) { .footerBottom { padding-top: 26px; padding-bottom: 26px; font-size: 15px; } }
+.footerBottom a { text-decoration: none; color: #fff; }
+.footerBottom a:hover { opacity: 0.7; }
+
+/* Small desktops (1024–1279px): six menu links, so tighten the bar to fit. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .headerInner { gap: 10px; }
+  .header .headerInner { padding-left: 20px; padding-right: 20px; }
+  .logo svg { width: 150px; }
+  .navLink { padding: 0 7px; font-size: 14px; }
+  .cartLabel { display: none; }
+}
