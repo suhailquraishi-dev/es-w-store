@@ -4,8 +4,9 @@ Last updated: 27 December 2026. Setup, deploy settings and where to change thing
 
 ## Where things stand
 
-The store has been redesigned and matches the Figma homepage. The work is on the branch `store-redesign`. It has not been
-merged into `main`, pushed to GitHub or put live.
+The store has been redesigned and matches the Figma homepage. The work is on the branch `store-redesign`, which is
+pushed to GitHub. It has not been merged into `main` or put live. `main` (the old version) exists only on the PC, not on
+GitHub.
 
 To see it: `npm run dev:preview`, then open http://localhost:3000. No keys needed.
 
