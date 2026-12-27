@@ -1,10 +1,10 @@
 /* /w-shop/products/[slug]/ — product detail (PRD §8).
 
-   Layout: a photo grid (desktop) or swipe strip (mobile) beside a sticky buy card: title, price,
-   status chips, color photo thumbnails, a size grid, quantity + Add to Cart, a trust strip and
-   collapsible details. Any photo opens the enlarged view in a native modal <dialog>. Add to Cart
-   confirms visibly and to screen readers. Unavailable combinations are disabled; nothing is pre-chosen when the choice is
-   ambiguous. Prices and stock are the provider's; Product JSON-LD mirrors them exactly.
+   Layout: one large photo with thumbnails (desktop) or a swipe strip (mobile) beside a sticky buy column: title, price,
+   colors, a size grid, quantity + Add to Cart, a trust strip and collapsible details. Any photo opens the enlarged view
+   in a native modal <dialog>. Add to Cart opens the cart drawer, which confirms it on every screen size. Unavailable
+   combinations are disabled. The first available color is chosen on arrival, because its photos are the ones on show;
+   a size is never pre-chosen when there is more than one. Prices and stock are the provider's; Product JSON-LD mirrors them exactly.
    Analytics per .claude/skills/analytics/analytics.md; no ads (declined). */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -12,17 +12,18 @@ import Head from "next/head";
 import Link from "next/link";
 import type { GetServerSideProps } from "next";
 import styles from "../../components/w-shop/shop.module.css";
-import ShopLayout, { ALL_PATH, CART_PATH, SHOP_PATH } from "../../components/w-shop/ShopLayout";
+import ShopLayout, { ALL_PATH, categoryPath } from "../../components/w-shop/ShopLayout";
 import ShopAnalytics, { EVENT_PREFIX, useShopPageEvents } from "../../components/w-shop/ShopAnalytics";
 import ProductCard, { Price } from "../../components/w-shop/ProductCard";
-import SizeGuide from "../../components/w-shop/SizeGuide";
+import SizeGuide, { sizeGuideFor } from "../../components/w-shop/SizeGuide";
 import { useCart, ShopApiError } from "../../components/w-shop/CartContext";
 import gtagTrigger from "../../utilities/events-trigger";
 import { getHem } from "../../utilities/hashed-email";
 import { formatMoney, toMajorString } from "../../lib/w-shop/money";
 import { SHOP_LINKS } from "../../lib/w-shop/links";
 import { MAX_CART_LINE_QUANTITY } from "../../lib/w-shop/limits";
-import type { ShopCart, ShopProduct, ShopProductSummary, ShopVariant } from "../../lib/w-shop/types";
+import { categorize, getCategory } from "../../lib/w-shop/categories";
+import type { ShopImage, ShopProduct, ShopProductSummary, ShopVariant } from "../../lib/w-shop/types";
 import ArrowIcon from "../../components/icons/w-shop/icon-arrow";
 import GuestIcon from "../../components/icons/w-shop/icon-guest";
 import SecureIcon from "../../components/icons/w-shop/icon-secure";
@@ -46,19 +47,22 @@ type Track = (name: string, params?: Record<string, string>) => void;
 
 const inStock = (v: ShopVariant) => v.stock !== "sold_out";
 
+/** What the gallery shows: the photos for the current choice, and how to name them. */
+type Look = { images: ShopImage[]; label: string };
+
 /* ---------- Gallery ---------- */
 
-/* Desktop: every photo of the chosen color in a two-column grid. Mobile: a full-width swipe
-   strip with a counter. Any photo opens the enlarged view (native modal <dialog>). */
-function Gallery({ product, variant, track }: { product: ShopProduct; variant: ShopVariant | null; track: Track }) {
-  // The chosen variant's images; before a choice, the first in-stock variant's (one color, not
+/* One horizontal strip of the chosen color's photos at every size. Phones swipe it, with a counter; desktop shows one
+   photo at a time with thumbnails and arrows. Any photo opens the enlarged view (native modal <dialog>). */
+function Gallery({ product, look, track }: { product: ShopProduct; look: Look; track: Track }) {
+  // The chosen variant's or color's images; without any, the first in-stock variant's (one color, not
   // every color at once); the product's own images as a last resort. Duplicates removed.
   const fallback = product.variants.find((v) => v.stock !== "sold_out" && v.images.length) ?? product.variants.find((v) => v.images.length);
-  const source = variant?.images.length ? variant.images : fallback?.images.length ? fallback.images : product.images;
+  const source = look.images.length ? look.images : fallback?.images.length ? fallback.images : product.images;
   const images = source.filter((img, i, all) => all.findIndex((x) => x.url === img.url) === i);
   /* Distinct, accurate names per photo (QA-012). The provider has no per-image descriptions and the angles aren't
      verified, so each photo is named by product, the chosen option and its position, never by a guessed view. */
-  const subject = variant ? `${product.name}, ${variant.label}` : product.name;
+  const subject = look.label ? `${product.name}, ${look.label}` : product.name;
   const photoName = (i: number) => (images.length > 1 ? `${subject}, photo ${i + 1} of ${images.length}` : subject);
   const [zoom, setZoom] = useState(0);
   const [slide, setSlide] = useState(0);
@@ -68,7 +72,16 @@ function Gallery({ product, variant, track }: { product: ShopProduct; variant: S
   useEffect(() => {
     setSlide(0);
     strip.current?.scrollTo({ left: 0 });
-  }, [variant?.id]);
+  }, [images[0]?.url]);
+
+  function show(i: number) {
+    const el = strip.current;
+    const target = el?.children[i] as HTMLElement | undefined;
+    if (!el || !target) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollTo({ left: target.offsetLeft - (el.firstElementChild as HTMLElement).offsetLeft, behavior: still ? "auto" : "smooth" });
+    track("GalleryStep", { item_id: product.id, index: String(i + 1) });
+  }
 
   function onStripScroll() {
     const el = strip.current;
@@ -100,7 +113,18 @@ function Gallery({ product, variant, track }: { product: ShopProduct; variant: S
 
   const current = images[Math.min(zoom, images.length - 1)];
   return (
-    <div className={styles.gallery}>
+    <div className={`${styles.gallery} ${images.length > 1 ? styles.galleryMany : ""}`}>
+      {images.length > 1 && (
+        <div className={styles.thumbs} role="group" aria-label="Choose a photo">
+          {images.map((img, i) => (
+            <button key={img.url} type="button" className={styles.thumb} aria-label={`Show ${photoName(i)}`} aria-current={i === slide || undefined} onClick={() => show(i)}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={img.url} alt="" width={img.width} height={img.height} loading="lazy" />
+            </button>
+          ))}
+        </div>
+      )}
+      <div className={styles.stage}>
       <ul ref={strip} className={`${styles.galleryGrid} ${images.length === 1 ? styles.gallerySingle : ""}`} aria-label="Product images" onScroll={onStripScroll}>
         {images.map((img, i) => (
           <li key={img.url}>
@@ -112,6 +136,17 @@ function Gallery({ product, variant, track }: { product: ShopProduct; variant: S
           </li>
         ))}
       </ul>
+      {images.length > 1 && (
+        <>
+          <button type="button" className={`${styles.railArrow} ${styles.railArrowPrev}`} disabled={slide === 0} onClick={() => show(slide - 1)} aria-label="Previous photo">
+            <ArrowIcon width={20} height={20} />
+          </button>
+          <button type="button" className={`${styles.railArrow} ${styles.railArrowNext}`} disabled={slide === images.length - 1} onClick={() => show(slide + 1)} aria-label="Next photo">
+            <ArrowIcon width={20} height={20} />
+          </button>
+        </>
+      )}
+      </div>
       {images.length > 1 && (
         <p className={styles.galleryCount} aria-hidden="true">
           {slide + 1} / {images.length}
@@ -125,13 +160,13 @@ function Gallery({ product, variant, track }: { product: ShopProduct; variant: S
           {images.length > 1 && (
             <div className={styles.dialogNav}>
               <button type="button" className={`${styles.btn} ${styles.btnGhost}`} onClick={() => step(-1)} aria-label="Previous image">
-                ←
+                <ArrowIcon width={18} height={18} style={{ transform: "rotate(180deg)" }} />
               </button>
               <span>
                 {zoom + 1} / {images.length}
               </span>
               <button type="button" className={`${styles.btn} ${styles.btnGhost}`} onClick={() => step(1)} aria-label="Next image">
-                →
+                <ArrowIcon width={18} height={18} />
               </button>
             </div>
           )}
@@ -158,8 +193,8 @@ function percentOff(price: ShopVariant["price"], compareAt: ShopVariant["compare
   return Math.round((1 - price.amountMinor / compareAt.amountMinor) * 100);
 }
 
-function BuyBox({ product, track, onVariant }: { product: ShopProduct; track: Track; onVariant: (v: ShopVariant | null) => void }) {
-  const { add, busy } = useCart();
+function BuyBox({ product, track, onLook }: { product: ShopProduct; track: Track; onLook: (l: Look) => void }) {
+  const { add, busy, setDrawer } = useCart();
   const single = product.variants.length === 1 ? product.variants[0] : null;
   const hasSize = product.sizes.length > 0;
   const hasColor = product.colors.length > 0;
@@ -167,11 +202,12 @@ function BuyBox({ product, track, onVariant }: { product: ShopProduct; track: Tr
   const byLabel = !hasSize && !hasColor && product.variants.length > 1;
 
   const [size, setSize] = useState<string | null>(product.sizes.length === 1 ? product.sizes[0] : null);
-  const [color, setColor] = useState<string | null>(product.colors.length === 1 ? product.colors[0].name : null);
+  const [color, setColor] = useState<string | null>(
+    () => (product.colors.find((c) => product.variants.some((v) => v.color?.name === c.name && inStock(v))) ?? (product.colors.length === 1 ? product.colors[0] : null))?.name ?? null,
+  );
   const [labelId, setLabelId] = useState<string | null>(null);
   const [qty, setQty] = useState(1);
   const [error, setError] = useState<string | null>(null);
-  const [added, setAdded] = useState<{ cart: ShopCart; variant: ShopVariant; qty: number } | null>(null);
   const [announce, setAnnounce] = useState("");
 
   const variant: ShopVariant | null = useMemo(() => {
@@ -192,12 +228,16 @@ function BuyBox({ product, track, onVariant }: { product: ShopProduct; track: Tr
 
   const missing = !variant ? [hasColor && !color ? "a color" : null, hasSize && !size ? "a size" : null, byLabel && !labelId ? "an option" : null].filter(Boolean).join(" and ") : "";
 
-  useEffect(() => onVariant(variant), [variant, onVariant]);
+  /* A color alone is enough to change the photos; the size doesn't have to be picked first. */
+  useEffect(() => {
+    const v = variant?.images.length ? variant : product.variants.find((x) => color && x.color?.name === color && x.images.length);
+    onLook({ images: v?.images ?? [], label: variant?.label ?? color ?? "" });
+  }, [variant, color, product.variants, onLook]);
 
   /* Sticky sidebar: pinned 24px under the site header when it fits the screen; when it is taller, pinned
      by its bottom edge instead, so its lower cards are never out of reach. */
   const colRef = useRef<HTMLDivElement>(null);
-  const cardRef = useRef<HTMLDivElement>(null);
+  const optionsRef = useRef<HTMLDivElement>(null);
   const buyRowRef = useRef<HTMLDivElement>(null);
   /* Phones: a bottom bar with Add to Cart whenever the card's own button is off screen. */
   const [barVisible, setBarVisible] = useState(false);
@@ -233,7 +273,6 @@ function BuyBox({ product, track, onVariant }: { product: ShopProduct; track: Tr
 
   async function onAdd() {
     track("AddToCartClick", { item_id: product.id, variant_id: variant?.id ?? "", quantity: String(qty) });
-    setAdded(null);
     if (!variant) {
       setError(`Please choose ${missing || "an option"}.`);
       return;
@@ -245,7 +284,7 @@ function BuyBox({ product, track, onVariant }: { product: ShopProduct; track: Tr
     setError(null);
     try {
       const cart = await add(variant.id, qty);
-      setAdded({ cart, variant, qty });
+      setDrawer("added");
       setAnnounce(`Added ${qty} ${product.name}, ${variant.label}, to your cart. Cart subtotal ${formatMoney(cart.subtotal)}.`);
       track("AddToCart", {
         item_id: product.id,
@@ -269,28 +308,28 @@ function BuyBox({ product, track, onVariant }: { product: ShopProduct; track: Tr
   const saleRef = variant ?? cheapest ?? null;
   const off = saleRef ? percentOff(saleRef.price, saleRef.compareAt) : 0;
 
-  const stockChip = !product.available
-    ? { text: "Sold out", tone: styles.pdpChipLow }
+  /* Stock is only worth a line when it changes the decision. */
+  const stockNote = !product.available
+    ? "Sold out"
     : variant?.stock === "sold_out"
-      ? { text: "Sold out in this option", tone: styles.pdpChipLow }
+      ? "Sold out in this option"
       : variant?.stock === "low_stock" && variant.inStock !== null
-        ? { text: `Only ${variant.inStock} left`, tone: styles.pdpChipLow }
-        : { text: "In stock", tone: styles.pdpChipOk };
+        ? `Only ${variant.inStock} left`
+        : null;
 
   return (
     <div className={styles.buyCol} ref={colRef}>
-      <div className={styles.buyCard} ref={cardRef}>
+      <div className={styles.buyCard}>
         <div className={styles.buyHead}>
           <h1 className={styles.pdpTitle}>{product.name}</h1>
-          <Price price={displayPrice} compareAt={saleRef?.compareAt} from={!variant && product.priceVaries} />
+          <p className={styles.pdpPrice}>
+            <Price price={displayPrice} compareAt={saleRef?.compareAt} from={!variant && product.priceVaries} />
+            {off > 0 && <span className={styles.pdpSave}>Save {off}%</span>}
+          </p>
+          {stockNote && <p className={styles.stockLow}>{stockNote}</p>}
         </div>
 
-        <ul className={styles.pdpChips} aria-label="Product status">
-          <li className={`${styles.pdpChip} ${stockChip.tone}`}>{stockChip.text}</li>
-          {off > 0 && <li className={`${styles.pdpChip} ${styles.pdpChipSale}`}>Save {off}%</li>}
-          <li className={styles.pdpChip}>Guest checkout</li>
-        </ul>
-
+        <div className={styles.buyOptions} ref={optionsRef}>
         {hasColor && (
           <fieldset className={styles.fieldset}>
             <legend className={styles.legend}>
@@ -304,7 +343,7 @@ function BuyBox({ product, track, onVariant }: { product: ShopProduct; track: Tr
                   <button
                     key={c.name}
                     type="button"
-                    className={styles.colorThumb}
+                    className={img ? styles.colorThumb : styles.colorPill}
                     aria-pressed={color === c.name}
                     aria-label={`${c.name}${ok ? "" : " (sold out)"}`}
                     title={c.name}
@@ -319,7 +358,10 @@ function BuyBox({ product, track, onVariant }: { product: ShopProduct; track: Tr
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={img.url} alt="" width={64} height={80} loading="lazy" />
                     ) : (
-                      <span className={styles.swatch} style={{ background: c.swatch ?? "#ddd" }} aria-hidden="true" />
+                      <>
+                        <span className={styles.swatch} style={{ background: c.swatch ?? "#ddd" }} aria-hidden="true" />
+                        {c.name}
+                      </>
                     )}
                   </button>
                 );
@@ -393,6 +435,8 @@ function BuyBox({ product, track, onVariant }: { product: ShopProduct; track: Tr
           </p>
         )}
 
+        </div>
+
         <div className={styles.buyRow} ref={buyRowRef}>
           <div className={styles.qtyRow} role="group" aria-label="Quantity">
             <button
@@ -432,40 +476,10 @@ function BuyBox({ product, track, onVariant }: { product: ShopProduct; track: Tr
           {announce}
         </div>
 
-        {added && (
-          <div className={styles.added}>
-            <p className={styles.addedHead}>
-              <svg className={styles.addedCheck} viewBox="0 0 20 20" aria-hidden="true">
-                <circle cx="10" cy="10" r="10" fill="currentColor" />
-                <path d="M6 10.4l2.6 2.5L14 7.6" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              Added to your cart
-            </p>
-            <p className={styles.addedItem}>
-              {added.qty} × {product.name}
-              <span>{added.variant.label}</span>
-            </p>
-            <p className={styles.addedTotal}>
-              <span>Cart subtotal</span>
-              <strong>{formatMoney(added.cart.subtotal)}</strong>
-            </p>
-            {added.cart.warnings.map((w) => (
-              <p key={w} className={styles.addedWarn}>
-                {w}
-              </p>
-            ))}
-            <div className={styles.addedActions}>
-              <Link href={CART_PATH} className={styles.btn} onClick={() => track("ViewCartClick", { source: "add_confirmation" })}>
-                View Cart
-              </Link>
-              <Link href={SHOP_PATH} className={`${styles.btn} ${styles.btnGhost}`} onClick={() => track("ContinueShoppingClick", { source: "add_confirmation" })}>
-                Continue Shopping
-              </Link>
-            </div>
-          </div>
-        )}
-
-        <p className={styles.help}>Shipping and taxes are calculated at checkout.</p>
+        <p className={styles.help}>
+          {sizeGuideFor(product).show && "Made to order, so we can't accept returns for size. "}
+          Shipping and taxes are calculated at checkout.
+        </p>
       </div>
 
       {product.available && (
@@ -481,7 +495,7 @@ function BuyBox({ product, track, onVariant }: { product: ShopProduct; track: Tr
             tabIndex={barVisible ? 0 : -1}
             onClick={() => {
               track("StickyAddClick", { item_id: product.id, has_variant: variant ? "yes" : "no" });
-              if (!variant) cardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+              if (!variant) optionsRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
               onAdd();
             }}
           >
@@ -549,7 +563,7 @@ export default function WShopProductPage(props: Props) {
     gtagTrigger(`${EVENT_PREFIX}${name}`, { ...params, ppid: getCookie("ppid"), hashed_email: getHem() });
   }, []);
 
-  const [selected, setSelected] = useState<ShopVariant | null>(null);
+  const [look, setLook] = useState<Look>({ images: [], label: "" });
   useShopPageEvents(pageSlug, track, props.unavailable ? {} : { item_id: props.product.id });
   useEffect(() => {
     if (!props.unavailable) {
@@ -580,6 +594,8 @@ export default function WShopProductPage(props: Props) {
   }
 
   const p = props.product;
+  const categorySlug = categorize(p.name);
+  const category = categorySlug ? getCategory(categorySlug) : undefined;
   const canonical = `${SITE_URL}/products/${p.slug}/`;
   const plainDescription = p.descriptionHtml.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 160);
   const jsonLd = {
@@ -627,9 +643,26 @@ export default function WShopProductPage(props: Props) {
       <ShopAnalytics pageSlug={pageSlug} track={track}>
         <ShopLayout current="product" track={track}>
           <div className={`${styles.container} ${styles.pageTop}`}>
+            <nav aria-label="Breadcrumb" className={styles.crumbs}>
+              <ol>
+                <li>
+                  <Link href={ALL_PATH} onClick={() => track("BreadcrumbClick", { event_label: "all" })}>
+                    Shop all
+                  </Link>
+                </li>
+                {category && (
+                  <li>
+                    <Link href={categoryPath(category.slug)} onClick={() => track("BreadcrumbClick", { event_label: category.slug })}>
+                      {category.label}
+                    </Link>
+                  </li>
+                )}
+                <li aria-current="page">{p.name}</li>
+              </ol>
+            </nav>
             <div className={styles.pdp}>
-              <Gallery product={p} variant={selected} track={track} />
-              <BuyBox product={p} track={track} onVariant={setSelected} />
+              <Gallery product={p} look={look} track={track} />
+              <BuyBox key={p.id} product={p} track={track} onLook={setLook} />
             </div>
           </div>
           {props.related.length > 0 && (

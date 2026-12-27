@@ -1,5 +1,5 @@
-/* Store chrome for Essentially W: announcement bar, header (logo, category pill, search + cart), the newsletter card,
-   and the footer (wordmark, tag ribbon, Shop and Customer care links, provider credit). Colors, type and the logo come
+/* Store chrome for Essentially W: announcement bar, header (logo, category pill, search + cart), the newsletter card
+   (Newsletter.tsx), and the footer (wordmark, Shop and Customer care links, provider credit). Colors, type and the logo come
    from the "Essentially W" page of the ES design file; the structure is shared with the Essentially Golf store. */
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -12,13 +12,10 @@ import { CartProvider, useCart } from "./CartContext";
 import { SHOP_LINKS } from "../../lib/w-shop/links";
 import { CATEGORIES } from "../../lib/w-shop/categories";
 import type { ShopTrack } from "./ShopAnalytics";
-import MiniCart from "./MiniCart";
-import Ribbon from "./Ribbon";
+import CartDrawer from "./CartDrawer";
+import Newsletter from "./Newsletter";
 import { FEATURED } from "../../lib/w-shop/featured";
 import ArrowIcon from "../icons/w-shop/icon-arrow";
-import DropsIcon from "../icons/w-shop/icon-drops";
-import FreeIcon from "../icons/w-shop/icon-free";
-import NewsIcon from "../icons/w-shop/icon-news";
 import ArrowWhiteIcon from "../icons/w-shop/icon-arrow-white";
 import CartIcon from "../icons/w-shop/icon-cart";
 import ChevronIcon from "../icons/w-shop/icon-chevron";
@@ -51,8 +48,6 @@ export const categoryPath = (slug: string) => `/collections/${slug}/`;
 export const ALL_PATH = "/collections/all/";
 /** The featured Fourthwall collection (lib/w-shop/featured.ts). */
 export const FEATURED_PATH = categoryPath(FEATURED.slug);
-// The signup page lives on the main ES site, not on this subdomain, so the link must be absolute.
-const NEWSLETTER_URL = "https://www.essentiallysports.com/join/wnba/?utm_source=w_shop&utm_medium=shop_footer&utm_campaign=newsletter_signup";
 
 type Current = "home" | "product" | "cart" | "collection" | "search" | "support";
 
@@ -99,60 +94,36 @@ function useSearchSubmit(track: ShopTrack, source?: string) {
 function CartLink({ current, track }: { current: Current; track: ShopTrack }) {
   /* `known` is the fresh count, or the last known one while a page's cart loads, so the badge never blinks
      out between pages (QA-011); null only when nothing is known yet. */
-  const { count: known } = useCart();
+  const { count: known, drawer, setDrawer } = useCart();
   const count = known ?? 0;
   const label = known === null ? "Cart" : `Cart, ${count} ${count === 1 ? "item" : "items"}`;
-  /* Mini cart on hover (mouse) or keyboard focus, desktop only; never on the cart page itself. */
-  const [open, setOpen] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>();
-  const canHover = () => typeof window !== "undefined" && window.matchMedia("(hover: hover) and (min-width: 1024px)").matches;
-  const show = () => {
-    if (current === "cart" || !canHover()) return;
-    clearTimeout(timer.current);
-    if (!open) track("MiniCartOpen", { item_count: String(count) });
-    setOpen(true);
-  };
-  const hide = (delay = 180) => {
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setOpen(false), delay);
-  };
-  useEffect(() => () => clearTimeout(timer.current), []);
-  const router = useRouter();
-  useEffect(() => {
-    const close = () => setOpen(false);
-    router.events.on("routeChangeStart", close);
-    return () => router.events.off("routeChangeStart", close);
-  }, [router.events]);
-
   return (
-    <div
-      className={styles.cartWrap}
-      onMouseEnter={show}
-      onMouseLeave={() => hide()}
-      onFocus={show}
-      onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && hide(0)}
-      onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
+    <Link
+      href={CART_PATH}
+      className={styles.cartLink}
+      aria-label={label}
+      aria-current={current === "cart" ? "page" : undefined}
+      aria-haspopup={current === "cart" ? undefined : "dialog"}
+      aria-expanded={current === "cart" ? undefined : drawer !== "closed"}
+      onClick={(e) => {
+        track("NavClick", { event_label: "cart" });
+        // The cart page itself, or a click meant for a new tab, keeps the plain link.
+        if (current === "cart" || e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault();
+        track("MiniCartOpen", { item_count: String(count) });
+        setDrawer("open");
+      }}
     >
-      <Link
-        href={CART_PATH}
-        className={styles.cartLink}
-        aria-label={label}
-        aria-current={current === "cart" ? "page" : undefined}
-        aria-describedby={open ? "ws-mini-cart" : undefined}
-        onClick={() => track("NavClick", { event_label: "cart" })}
-      >
-        <CartIcon width={22} height={22} />
-        <span className={styles.cartLabel} aria-hidden="true">
-          Cart
+      <CartIcon width={22} height={22} />
+      <span className={styles.cartLabel} aria-hidden="true">
+        Cart
+      </span>
+      {count > 0 && (
+        <span className={styles.cartCount} aria-hidden="true">
+          {count}
         </span>
-        {count > 0 && (
-          <span className={styles.cartCount} aria-hidden="true">
-            {count}
-          </span>
-        )}
-      </Link>
-      {open && <MiniCart id="ws-mini-cart" cartPath={CART_PATH} shopPath={SHOP_PATH} track={track} />}
-    </div>
+      )}
+    </Link>
   );
 }
 
@@ -323,18 +294,13 @@ function Header({ current, category, track }: { current: Current; category?: str
   const q = typeof router.query.q === "string" ? router.query.q : "";
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
-  const headerRef = useRef<HTMLElement>(null);
-  // Mark the floating header once the page has scrolled, so CSS can frost it (no re-render).
+  /* The floating desktop bar turns frosted white once the page has moved. */
+  const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
-    const el = headerRef.current;
-    if (!el) return;
-    const sync = () => {
-      if (window.scrollY > 40) el.setAttribute("data-scrolled", "");
-      else el.removeAttribute("data-scrolled");
-    };
-    sync();
-    window.addEventListener("scroll", sync, { passive: true });
-    return () => window.removeEventListener("scroll", sync);
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
   const links = [
     { href: ALL_PATH, label: "Shop all", slug: "all" },
@@ -343,7 +309,7 @@ function Header({ current, category, track }: { current: Current; category?: str
   ];
   return (
     <>
-      <header ref={headerRef} className={current === "home" ? `${styles.header} ${styles.headerHome}` : styles.header}>
+      <header className={`${styles.header} ${current === "home" ? styles.headerHome : ""}`} data-scrolled={scrolled ? "" : undefined}>
         <div className={`${styles.container} ${styles.headerInner}`}>
           <button
             type="button"
@@ -362,19 +328,17 @@ function Header({ current, category, track }: { current: Current; category?: str
             <Logo title="Essentially W shop home" width={277} height={43} />
           </Link>
           <nav aria-label="Shop categories" className={styles.navWrap}>
-            <div className={styles.pill}>
-              <ul className={styles.navList}>
-                {links.map((l) => (
-                  <li key={l.slug}>
-                    <Link href={l.href} className={styles.navLink} aria-current={category === l.slug ? "page" : undefined} onClick={() => track("NavClick", { event_label: l.slug })}>
-                      {l.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <ul className={styles.navList}>
+              {links.map((l) => (
+                <li key={l.slug}>
+                  <Link href={l.href} className={styles.navLink} aria-current={category === l.slug ? "page" : undefined} onClick={() => track("NavClick", { event_label: l.slug })}>
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </nav>
-          <div className={`${styles.pill} ${styles.pillBordered} ${styles.actions}`}>
+          <div className={styles.actions}>
             <SearchToggle track={track} initial={current === "search" ? q : ""} />
             <CartLink current={current} track={track} />
           </div>
@@ -386,50 +350,7 @@ function Header({ current, category, track }: { current: Current; category?: str
   );
 }
 
-/* ---------- Newsletter + footer ---------- */
-
-function Newsletter({ track }: { track: ShopTrack }) {
-  return (
-    <section className={styles.newsletter} aria-labelledby="ws-news-title">
-      <div className={styles.container}>
-        <div className={styles.newsCard}>
-          <div className={styles.newsCopy}>
-            <h2 id="ws-news-title" className={styles.newsTitle}>
-              Get the free WNBA newsletter
-            </h2>
-            <p className={styles.newsText}>Essentially W covers the league, the players and the culture, straight to your inbox.</p>
-            <ul className={styles.newsPoints}>
-              {[
-                { key: "news", Icon: NewsIcon, strong: "WNBA news and stories", rest: " from the Essentially W desk." },
-                { key: "drops", Icon: DropsIcon, strong: "First look at new drops", rest: " when new merch lands in the shop." },
-                { key: "free", Icon: FreeIcon, strong: "Free to join", rest: " and you can unsubscribe at any time." },
-              ].map((p) => (
-                <li key={p.key}>
-                  <span className={styles.newsIcon} aria-hidden="true">
-                    <p.Icon width={20} height={20} />
-                  </span>
-                  <span>
-                    <strong>{p.strong}</strong>
-                    {p.rest}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <div className={styles.newsActions}>
-              <a href={NEWSLETTER_URL} className={styles.btn} onClick={() => track("NewsletterClick", { event_label: "sign_up_free" })}>
-                Sign up free
-              </a>
-            </div>
-          </div>
-          <div className={styles.newsImage}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/w-shop/hero-crown-tee.webp" alt="" width={1100} height={1087} loading="lazy" decoding="async" />
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
+/* ---------- Footer ---------- */
 
 /** Customer-care links in the footer: pages on this site, opened in place. */
 function FooterLink({ href, children, label, track }: { href: string; children: React.ReactNode; label: string; track: ShopTrack }) {
@@ -449,8 +370,7 @@ function Footer({ track, newsletter }: { track: ShopTrack; newsletter: boolean }
       {newsletter && <Newsletter track={track} />}
       <div className={styles.footerMain}>
         <div className={`${styles.container} ${styles.footerArt}`}>
-          <Logo cell="#0b0b0b" width={1312} height={205} />
-          <Ribbon />
+          <Logo block="#464646" letters="#111" cell="#111" width={1312} height={205} />
         </div>
         <div className={`${styles.container} ${styles.footerCols}`}>
           <div>
@@ -539,6 +459,7 @@ export default function ShopLayout({
         <main id="main" className={styles.main} tabIndex={-1}>
           {children}
         </main>
+        <CartDrawer cartPath={CART_PATH} shopPath={ALL_PATH} track={track} />
         <Footer track={track} newsletter={newsletter ?? current === "home"} />
       </div>
     </CartProvider>

@@ -61,6 +61,7 @@ export default function WShopCollectionPage(props: Props) {
           ) : (
             <ProductListing
               title={props.title}
+              description={props.description}
               defaultSort="newest"
               products={props.products}
               listName={props.slug}

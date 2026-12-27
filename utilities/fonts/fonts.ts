@@ -11,7 +11,7 @@ export const roboto = Roboto({
 
 export const robotoCondensed = Roboto_Condensed({
   subsets: ["latin"],
-  weight: ["700", "900"],
+  weight: ["700", "800", "900"],
   display: "swap",
   variable: "--play-roboto-condensed",
 });

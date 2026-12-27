@@ -25,6 +25,7 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) 
 
 export default function ProductListing({
   title,
+  description,
   products,
   listName,
   featuredLabel = "Featured",
@@ -35,6 +36,8 @@ export default function ProductListing({
   track,
 }: {
   title: string;
+  /** One line under the title. */
+  description?: string;
   /** In featured (or relevance) order; the browser re-sorts and filters. */
   products: ShopProductSummary[];
   listName: string;
@@ -61,6 +64,8 @@ export default function ProductListing({
     return PRODUCT_TYPES.filter((t) => counts.has(t.slug)).map((t) => ({ ...t, count: counts.get(t.slug)! }));
   }, [products]);
   const activeType = types.some((t) => t.slug === type) ? type : "";
+  /** "In stock" only earns a chip when something is sold out. */
+  const someSoldOut = products.some((p) => !p.available);
   const saleCount = useMemo(() => products.filter((p) => p.compareAt).length, [products]);
 
   const shown = useMemo(() => {
@@ -84,7 +89,8 @@ export default function ProductListing({
     <div className={showHeading ? `${styles.container} ${styles.pageTop}` : `${styles.container} ${styles.listNoHead}`}>
       <div className={styles.listHead}>
         <div className={styles.listTitle}>
-          {showHeading && <h1 className={styles.h1}>{title}</h1>}
+          {showHeading && <h1 className={styles.listH1}>{title}</h1>}
+          {showHeading && description && <p className={styles.listDesc}>{description}</p>}
           {/* The live count is announced to screen readers only (no visible "32 products"). */}
           <p className={styles.srOnly} role="status">
             {shown.length} {shown.length === 1 ? "product" : "products"}
@@ -115,12 +121,14 @@ export default function ProductListing({
               <span className={styles.filterCount}>{saleCount}</span>
             </button>
           )}
-          <button type="button" className={styles.filterChip} aria-pressed={stock} onClick={() => setQuery({ stock: stock ? null : "1" }, "FilterClick", { filter: "stock", value: stock ? "off" : "on" })}>
-            In stock
-          </button>
+          {(someSoldOut || stock) && (
+            <button type="button" className={styles.filterChip} aria-pressed={stock} onClick={() => setQuery({ stock: stock ? null : "1" }, "FilterClick", { filter: "stock", value: stock ? "off" : "on" })}>
+              In stock
+            </button>
+          )}
           {types.length > 1 && (
             <>
-              <span className={styles.filterDivider} aria-hidden="true" />
+              {(saleCount > 0 || someSoldOut) && <span className={styles.filterDivider} aria-hidden="true" />}
               <button type="button" className={styles.filterChip} aria-pressed={!activeType} onClick={() => setQuery({ type: null }, "FilterClick", { filter: "type", value: "all" })}>
                 All
               </button>
@@ -157,7 +165,7 @@ export default function ProductListing({
             </button>
           </div>
         ) : (
-          <ul className={`${styles.grid} ${styles.gridDense}`}>
+          <ul className={styles.grid}>
             {shown.map((p, i) => (
               <li key={p.id}>
                 <ProductCard product={p} position={i + 1} onSelect={onSelect} eager={i < 4} />

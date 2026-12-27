@@ -35,8 +35,9 @@ npm run dev
 
 ## Where to change things
 
-- Featured collection (header, top bar, orange band): `lib/w-shop/featured.ts`
-- Hero products: `HERO_SLIDES` in `pages/index.tsx`, images in `public/w-shop/`
+- Featured collection (header, top bar): `lib/w-shop/featured.ts`
+- Hero: `pages/index.tsx`, photo `public/w-shop/hero-crewneck.webp`
+- Newsletter card (copy, fan count, teams): `components/w-shop/Newsletter.tsx`
 - "The starting lineup": create a `staff-picks` collection in Fourthwall
 - Categories: Fourthwall collections named `apparel`, `headwear`, `accessories`, `drinkware`; until they exist, products
   are grouped by words in their names (`lib/w-shop/categories.ts`)

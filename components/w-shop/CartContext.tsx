@@ -85,6 +85,9 @@ type CartState = {
   remove: (variantId: string) => Promise<ShopCart>;
   checkout: (expectedSubtotalMinor: number) => Promise<{ checkoutUrl: string; cart: ShopCart }>;
   replace: (cart: ShopCart) => void;
+  /** The cart drawer (CartDrawer.tsx): closed, opened from the header, or opened by an add to cart. */
+  drawer: "closed" | "open" | "added";
+  setDrawer: (state: "closed" | "open" | "added") => void;
 };
 
 const Ctx = createContext<CartState | null>(null);
@@ -95,6 +98,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [drawer, setDrawer] = useState<CartState["drawer"]>("closed");
   const queue = useRef<Promise<unknown>>(Promise.resolve());
 
   const setCart = useCallback((c: ShopCart) => {
@@ -178,6 +182,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         }
       }),
     replace: setCart,
+    drawer,
+    setDrawer,
   };
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

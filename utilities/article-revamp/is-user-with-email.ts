@@ -2,6 +2,12 @@ import gtagTrigger from "../events-trigger";
 
 const ENRICH_API_ENDPOINT = 'https://api-enrich.essentiallysports.com'
 
+/** Empty when the cookie is not set. This file used to rely on a page-level global that the shop does not have. */
+function getCookie(name: string): string {
+    const match = document.cookie.split("; ").find((c) => c.startsWith(name + "="));
+    return match ? match.slice(name.length + 1) : "";
+}
+
 type Response = {
     code: number
     data: {
@@ -20,7 +26,6 @@ export async function isUserWithEmail(slug: string, localPpid: string) {
         return data;
     }
 
-    //@ts-ignore
     const isUserWithEmailCookiePresent = getCookie("is_user_with_email");
     if (isUserWithEmailCookiePresent && isUserWithEmailCookiePresent === "1") {
         return data;

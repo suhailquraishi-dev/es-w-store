@@ -58,7 +58,7 @@ export default function WShopSearchPage(props: Props) {
               listName="search"
               featuredLabel="Best match"
               hiddenFields={{ q: props.q }}
-              emptyText={props.q ? `No products match “${props.q}”. Try “cap”, “polo” or “mug”.` : "Type what you're looking for in the search box above."}
+              emptyText={props.q ? `No products match “${props.q}”. Try “cap”, “hoodie” or “mug”.` : "Type what you're looking for in the search box above."}
               track={track}
             />
           )}
